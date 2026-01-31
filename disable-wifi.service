@@ -1,0 +1,12 @@
+[Unit]
+Description=Disable Wi-Fi at boot
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/disable-wifi-watch.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

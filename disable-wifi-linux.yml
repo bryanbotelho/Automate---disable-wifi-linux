@@ -1,0 +1,69 @@
+---
+- name: Instalar serviço Disable Wi-Fi nas maquinas Linux
+  hosts: pdvs
+  become: yes
+  become_method: sudo
+
+  vars:
+    service_src: "./disable-wifi.service"
+    script_src:  "./disable-wifi-watch.sh"
+
+    service_dest: "/etc/systemd/system/disable-wifi.service"
+    script_dest:  "/usr/local/bin/disable-wifi-watch.sh"
+
+  tasks:
+
+    - name: Enviar disable-wifi.service para /tmp
+      copy:
+        src: "{{ service_src }}"
+        dest: "/tmp/disable-wifi.service"
+        mode: "0644"
+
+    - name: Enviar disable-wifi-watch.sh para /tmp
+      copy:
+        src: "{{ script_src }}"
+        dest: "/tmp/disable-wifi-watch.sh"
+        mode: "0755"
+
+    - name: Mover service para /etc/systemd/system/
+      command: mv -f /tmp/disable-wifi.service {{ service_dest }}
+
+    - name: Ajustar permissões do service
+      file:
+        path: "{{ service_dest }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Mover script para /usr/local/bin/
+      command: mv -f /tmp/disable-wifi-watch.sh {{ script_dest }}
+
+    - name: Ajustar permissões do script
+      file:
+        path: "{{ script_dest }}"
+        owner: root #Ou outro usuário com permissão SUDO
+        group: root #Ou outro usuário com permissão SUDO
+        mode: "0644"
+
+    - name: Recarregar systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Habilitar serviço disable-wifi.service
+      systemd:
+        name: disable-wifi.service
+        enabled: yes
+
+    - name: Reiniciar o serviço
+      systemd:
+        name: disable-wifi.service
+        state: restarted
+
+    - name: Ver status
+      command: systemctl status disable-wifi.service
+      register: status_output
+      ignore_errors: yes
+
+    - name: Mostrar status no console
+      debug:
+        var: status_output.stdout
